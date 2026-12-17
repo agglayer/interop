@@ -111,12 +111,12 @@ impl ProgramBuilder {
         }
 
         // Copy to a temporary and move so it's less sensitive to partial writes
-        // when the build is interrupted.
-        let source_tmp = Path::new(&env::var("OUT_DIR").context("Getting build OUT_DIR")?)
-            .join(source.as_ref().file_name().unwrap_or("zkvm-elf".as_ref()))
-            .with_extension(".temporary");
-        fs::copy(source, source_tmp.as_path()).context("Failed to copy zkvm ELF")?;
-        fs::rename(source_tmp, destination).context("Failed to move zkvm ELF")?;
+        // when the build is interrupted. The temporary sits next to the
+        // destination: a rename cannot cross filesystems, and OUT_DIR may be on
+        // another one.
+        let destination_tmp = destination.as_ref().with_extension("temporary");
+        fs::copy(source, &destination_tmp).context("Failed to copy zkvm ELF")?;
+        fs::rename(destination_tmp, destination).context("Failed to move zkvm ELF")?;
 
         Ok(())
     }
